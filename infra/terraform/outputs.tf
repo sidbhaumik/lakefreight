@@ -33,6 +33,11 @@ output "lakefreight_toml" {
   value       = local.lakefreight_toml
 }
 
+output "plan_function_name" {
+  description = "Lambda that creates work items. Invoke with {} for the bulk extract, or {\"changes\": true} for a delta pass."
+  value       = aws_lambda_function.handler["plan"].function_name
+}
+
 output "state_machine_arn" {
   description = "Start one execution per lane with input {\"lane\": \"LARGE\"}, {\"lane\": \"SMALL\"} or {\"lane\": \"RESTRICTED\"}."
   value       = aws_sfn_state_machine.extract_lane.arn

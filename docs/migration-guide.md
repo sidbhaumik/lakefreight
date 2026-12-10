@@ -169,7 +169,7 @@ Measure and record:
 
 ## 8. Run the bulk extraction
 
-Deploy the pipeline with [`infra/`](../infra/README.md), create work items (`python -m lakefreight.planning`), then run one state-machine execution per lane.
+Deploy the pipeline with [`infra/`](../infra/README.md), create work items by invoking its `plan` function (or `python -m lakefreight.planning` from a machine), then run one state-machine execution per lane.
 
 | Lane | Tables | Why separate |
 |---|---|---|
@@ -203,8 +203,10 @@ ALTER TABLE SALES.PUBLIC.ORDERS SET CHANGE_TRACKING = TRUE;
 **After a table's bulk extract has reconciled**, create its change set and run the lanes again:
 
 ```bash
-PLANNER_ROLE=... PLANNER_WAREHOUSE=... python -m lakefreight.planning --changes
+aws lambda invoke --function-name lakefreight-plan --cli-binary-format raw-in-base64-out --cli-read-timeout 900 --payload '{"changes": true}' plan.json
 ```
+
+`lakefreight-plan` is the function's name with Terraform's default `name`; `terraform output plan_function_name` gives yours. Or, from a machine, run `python -m lakefreight.planning --changes`.
 
 The planner takes one new snapshot for every table in the run. Each change set holds the rows that changed from the table's last snapshot, its bulk snapshot the first time and the end of its last change set after that, to the new one. Tables that aren't ready are skipped with a note: the bulk extract hasn't finished, the table was read live or from a clone, or a change set is still running. Before creating anything, the planner checks every table's time travel and change tracking. If any table fails, it creates nothing and names the table and the fix.
 

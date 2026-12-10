@@ -11,7 +11,7 @@ Within 1.x, these change only in ways that keep existing migrations working. A c
 | Interface | Stable | 1.x may |
 |---|---|---|
 | **Command line** | The `discover`, `plan`, `register` and `config` commands, their options, and exit codes: 0 for success, non-zero for failure | Add commands and options |
-| **Work-item planner** | `python -m lakefreight.planning`, its `--changes` option, and `PLANNER_ROLE` and `PLANNER_WAREHOUSE` | Add a command-line equivalent |
+| **Work-item planner** | `python -m lakefreight.planning`, its `--changes` option, and `PLANNER_ROLE` and `PLANNER_WAREHOUSE`; the `plan` function's input (`changes`, `lane`) and the `kind`, `created` and `skipped` fields it returns | Add a command-line equivalent, input options and returned fields |
 | **Settings** | Every key in the built-in defaults, its meaning and its default, and the lookup order: `--config`, `$LAKEFREIGHT_CONFIG`, `./lakefreight.toml`, then the defaults | Add keys whose defaults keep today's behaviour |
 | **Input files** | Metadata CSV columns, and profile CSV columns (`bucket_start` or the older `month_start`, plus `row_count`) | Accept more optional columns |
 | **Control tables** | `EXTRACT_CONFIG`, `EXTRACT_COLUMN_CONFIG`, `EXTRACT_WORK_ITEM` and the `EXTRACT_PROGRESS` view: their columns and the values they hold, such as zones, lanes, strategies, statuses and work-item kinds | Add nullable columns, or columns with defaults. Each release that does gives the `ALTER TABLE` statements under **Upgrading** in the changelog |

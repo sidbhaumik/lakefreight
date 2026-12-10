@@ -12,6 +12,9 @@ resource "aws_secretsmanager_secret" "snowflake" {
 
 locals {
   functions = {
+    # Creates work items; invoked directly, before the lanes run. Profiling large
+    # tables can take a while, so it gets Lambda's 15-minute maximum.
+    plan       = { timeout = 900, memory = 512 }
     list_items = { timeout = 300, memory = 512 }
     submit     = { timeout = 120, memory = 512 }
     poll       = { timeout = 60, memory = 256 }

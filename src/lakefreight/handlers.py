@@ -1,5 +1,7 @@
 """Lambda handlers called by the Step Functions state machine.
 
+    plan        create work items from the control tables: the bulk extract, or a
+                delta pass with {"changes": true}; invoked directly, not by a lane
     list_items  write the lane's pending work items to S3 for the Distributed Map
     submit      render and start the COPY asynchronously
     poll        check the COPY's status
@@ -21,8 +23,8 @@ import os
 import uuid
 from datetime import UTC, datetime
 
+from . import planning, renderer
 from . import reconcile as rules
-from . import renderer
 from .config import Settings, load_settings
 from .store import connect, get_work_item, load_table_spec, update_work_item
 
@@ -37,6 +39,29 @@ def _s3():
 
 def _connect_for(settings: Settings, zone: str, lane: str):
     return connect(settings.zones[zone].role, settings.lanes[lane].warehouse)
+
+
+def plan(event, _context=None):
+    """Input: {} for the bulk extract, {"changes": true} for a delta pass, and
+    optionally {"lane": "LARGE"} to profile large tables on the LARGE lane's warehouse
+    (SMALL by default). Runs as the INTERNAL role, which can read every source table
+    and write the control tables. Run one at a time.
+
+    A table is planned whole, so if the function times out, invoke it again: tables
+    that already have work items are skipped, and the rest are planned.
+    """
+    settings = load_settings()
+    lane = event.get("lane", "SMALL")
+    if lane not in settings.lanes or lane == "RESTRICTED":
+        raise ValueError(f"lane must be one of the INTERNAL zone's lanes, not {lane!r}")
+    conn = _connect_for(settings, "INTERNAL", lane)
+    try:
+        if event.get("changes"):
+            created, skipped = planning.build_change_items(conn, settings)
+            return {"kind": "CHANGES", "created": created, "skipped": skipped}
+        return {"kind": "BULK", "created": planning.build_work_items(conn, settings)}
+    finally:
+        conn.close()
 
 
 def list_items(event, _context=None):

@@ -4,6 +4,14 @@ All notable changes to lakefreight are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- A `plan` Lambda function creates work items inside the pipeline, so planning no longer needs Snowflake credentials on someone's machine. Invoke it with `{}` for the bulk extract or `{"changes": true}` for a delta pass, optionally with `"lane": "LARGE"` to profile on the larger warehouse. It runs as the INTERNAL role, using the service user's key in Secrets Manager, with a 15-minute timeout; invoking it again after a timeout plans only the tables still without work items. Terraform deploys it and outputs `plan_function_name`. `python -m lakefreight.planning` still works.
+
+### Upgrading
+
+- Rebuild the Lambda package with `infra/build_lambda.sh` and run `terraform apply` to add the `plan` function.
+
 ### Changed
 
 - The documentation says where AI is used and where it isn't. The only AI is an optional Claude Code skill that shapes a metadata export, runs `lakefreight plan` and summarizes what needs a decision. The SQL always comes from the generator, and every step that reads or moves data is plain code with no model calls (design decision 20).

@@ -118,7 +118,13 @@ Run `sql/ddl/02_seed_config.sql` in the same schema, with `FULL_THRESHOLD_BYTES`
 
 ### 8. Create work items and run
 
-Save the settings that match this deployment, then create work items:
+Create work items with the `plan` function. It runs as the pipeline's service user, with the INTERNAL role, using the key in Secrets Manager, so no Snowflake credentials are needed on your machine:
+
+```bash
+aws lambda invoke --function-name "$(terraform output -raw plan_function_name)" --cli-binary-format raw-in-base64-out --cli-read-timeout 900 --payload '{}' plan.json && cat plan.json
+```
+
+It returns how many work items it created, for example `{"kind": "BULK", "created": 18}`. Add `"lane": "LARGE"` to the payload to profile large tables on the LARGE lane's warehouse instead of SMALL. Run one planner at a time. A table is planned whole, so if planning takes longer than the function's 15 minutes, invoke it again: tables that already have work items are skipped. For an estate whose profiling takes much longer than that, run the planner from a machine instead, after saving the deployment's settings:
 
 ```bash
 terraform output -raw lakefreight_toml > lakefreight.toml
@@ -134,7 +140,7 @@ Start one execution per lane:
 aws stepfunctions start-execution --state-machine-arn "$(terraform output -raw state_machine_arn)" --input '{"lane": "SMALL"}'
 ```
 
-For tables still being written, run the planner again with `--changes` once their bulk extract has reconciled, then start the lanes again. Each run creates a change set per table, holding the rows changed since its last snapshot; repeat until cut-over. See "Catching up: the delta pass" in `docs/migration-guide.md`.
+For tables still being written, invoke the `plan` function again with `--payload '{"changes": true}'` once their bulk extract has reconciled, then start the lanes again. The result lists the change sets created and any tables skipped, with the reason. Each run creates a change set per table, holding the rows changed since its last snapshot; repeat until cut-over. See "Catching up: the delta pass" in `docs/migration-guide.md`.
 
 Repeat with `LARGE` and `RESTRICTED`. Every item in the lane gets its attempt; the execution then fails with `LaneHadFailures` if any item did not reconcile. A rerun picks up only pending and failed work items. Track progress with the `EXTRACT_PROGRESS` view.
 

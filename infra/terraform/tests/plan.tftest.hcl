@@ -55,6 +55,12 @@ variables {
 run "plans" {
   command = plan
 
+  # The planner runs in Lambda, with the 15-minute maximum for profiling large tables.
+  assert {
+    condition     = aws_lambda_function.handler["plan"].handler == "lakefreight.handlers.plan" && aws_lambda_function.handler["plan"].timeout == 900
+    error_message = "the plan function must call lakefreight.handlers.plan with a 900-second timeout"
+  }
+
   assert {
     condition     = aws_s3_bucket.egress["egress"].bucket == "lakefreight-111111111111-egress"
     error_message = "unexpected egress bucket name"

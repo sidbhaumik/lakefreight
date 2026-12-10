@@ -357,3 +357,38 @@ def test_bulk_chunk_count_leaves_out_change_sets(monkeypatch):
         q for q in holder["cur"].sql if q.startswith("SELECT COUNT(*)") and "EXTRACT_WORK_ITEM" in q
     )
     assert "COALESCE(KIND, 'BULK') = 'BULK'" in count
+
+
+def _plan_with(monkeypatch, event):
+    seen = {}
+    closed = []
+    conn = type("C", (), {"close": lambda self: closed.append(True)})()
+    monkeypatch.setattr(
+        handlers, "_connect_for", lambda s, zone, lane: seen.update(zone=zone, lane=lane) or conn
+    )
+    monkeypatch.setattr(handlers.planning, "build_work_items", lambda c, s: 7)
+    monkeypatch.setattr(
+        handlers.planning, "build_change_items", lambda c, s: (2, ["SHOP.SALES.X: read live"])
+    )
+    out = handlers.plan(event)
+    assert closed == [True]
+    return out, seen
+
+
+def test_plan_creates_bulk_work_items_as_the_internal_role(monkeypatch):
+    out, seen = _plan_with(monkeypatch, {})
+    assert out == {"kind": "BULK", "created": 7}
+    assert seen == {"zone": "INTERNAL", "lane": "SMALL"}
+
+
+def test_plan_creates_change_sets_on_the_lane_asked_for(monkeypatch):
+    out, seen = _plan_with(monkeypatch, {"changes": True, "lane": "LARGE"})
+    assert out == {"kind": "CHANGES", "created": 2, "skipped": ["SHOP.SALES.X: read live"]}
+    assert seen["lane"] == "LARGE"
+
+
+def test_plan_refuses_a_lane_the_internal_role_cannot_use(monkeypatch):
+    import pytest
+
+    with pytest.raises(ValueError, match="INTERNAL zone's lanes"):
+        _plan_with(monkeypatch, {"lane": "RESTRICTED"})
