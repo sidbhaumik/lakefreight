@@ -4,18 +4,22 @@ All notable changes to lakefreight are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-10
+
+Planning runs inside the pipeline, and the documentation says where AI is used.
+
 ### Added
 
-- A `plan` Lambda function creates work items inside the pipeline, so planning no longer needs Snowflake credentials on someone's machine. Invoke it with `{}` for the bulk extract or `{"changes": true}` for a delta pass, optionally with `"lane": "LARGE"` to profile on the larger warehouse. It runs as the INTERNAL role, using the service user's key in Secrets Manager, with a 15-minute timeout; invoking it again after a timeout plans only the tables still without work items. Terraform deploys it and outputs `plan_function_name`. `python -m lakefreight.planning` still works.
-
-### Upgrading
-
-- Rebuild the Lambda package with `infra/build_lambda.sh` and run `terraform apply` to add the `plan` function.
+- A `plan` Lambda function creates work items inside the pipeline, so planning no longer needs Snowflake credentials on someone's machine. Invoke it with `{}` for the bulk extract or `{"changes": true}` for a delta pass, optionally with `"lane": "LARGE"` to profile on the larger warehouse. It runs as the INTERNAL role, using the service user's key in Secrets Manager, with a 15-minute timeout; invoking it again after a timeout plans only the tables still without work items. Terraform deploys it and outputs `plan_function_name`. `python -m lakefreight.planning` still works. Covered by unit and Terraform tests; the function has not yet run in a live deployment.
 
 ### Changed
 
 - The documentation says where AI is used and where it isn't. The only AI is an optional Claude Code skill that shapes a metadata export, runs `lakefreight plan` and summarizes what needs a decision. The SQL always comes from the generator, and every step that reads or moves data is plain code with no model calls (design decision 20).
 - The Claude Code skill is brought up to date with integer-key chunking, day profiles, fingerprint queries and change sets, and is told never to write or edit generated SQL.
+
+### Upgrading
+
+- Rebuild the Lambda package with `infra/build_lambda.sh` and run `terraform apply` to add the `plan` function.
 
 ## [1.2.0] - 2026-11-27
 
@@ -248,7 +252,8 @@ First public release.
 - Claude Code skill for generating extract SQL.
 - Migration guide and design decision records.
 
-[Unreleased]: https://github.com/sidbhaumik/lakefreight/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/sidbhaumik/lakefreight/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/sidbhaumik/lakefreight/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sidbhaumik/lakefreight/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/sidbhaumik/lakefreight/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sidbhaumik/lakefreight/compare/v0.9.0...v1.0.0
