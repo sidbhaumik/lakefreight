@@ -294,7 +294,7 @@ Updates of the same table can run at the same time, for example one per lane as 
 
 Don't `VACUUM` a Delta table you still plan to update. Once the retention period passes, it deletes every file the log doesn't reference, including the manifests that `--update` relies on.
 
-Delta logs include each file's null counts and, for numbers, dates and timestamps, its minimum and maximum, so engines skip files that cannot match a filter. Filters on the chunk column benefit most, since each file covers one date range.
+Delta logs include each file's null counts and, for every column type except binary, its minimum and maximum, so engines skip files that cannot match a filter. Filters on the chunk column benefit most, since each file covers one date range.
 
 **Check:** read the table from each target engine and compare its row count with the sum of the chunk manifests.
 

@@ -40,6 +40,7 @@ The offline tests passed in every case below. Running against real services foun
 - **Silent precision loss.** Snowflake's Parquet writer keeps only milliseconds, and moves pre-1970 timestamps *forward* in time. Row counts could not see this. Value fingerprints now catch it and fail the chunk by default.
 - **A personal-data detector that matched almost nothing.** Snowflake's `REGEXP_LIKE` matches the whole string, while DuckDB, used in the tests, matches anywhere. A rule for `PASSPORT` missed `PASSPORT_NUMBER`.
 - **A pipeline that reported success when every item failed.** The Step Functions run now fails with `LaneHadFailures`.
+- **Filters that silently returned nothing.** Rehearsing the demo, applying a change set left the table unchanged. delta-rs reads a string column with no min/max in the Delta log as "no row can match", so through its pyarrow reader every filter on a string or boolean column returned no rows. Registration now writes bounds for every comparable type ([1.3.1](https://github.com/sidbhaumik/lakefreight/blob/main/CHANGELOG.md)).
 
 ## How it works
 

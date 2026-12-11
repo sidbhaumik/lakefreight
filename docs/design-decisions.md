@@ -102,7 +102,9 @@ Each entry gives the decision, the alternative that was rejected, and the reason
 
 **Updates.** `register --update` swaps whole chunks: the table's files for a chunk are replaced by the newest run's files in one commit, so a reader sees either the old chunk or the new one, never both or neither. It updates only tables that lakefreight alone has written. Any file no manifest lists, or any row-level delete, means another engine has changed the table, and swapping chunks could silently undo that change, so the update refuses.
 
-**Statistics.** Each Delta `add` action carries the file's row count, null counts and, for integers, decimals, dates and timestamps, its minimum and maximum, read from the Parquet footer. Engines use them to skip files on filters. Strings, floats and booleans get null counts only: writers may truncate string statistics, and a minimum or maximum that is wrong makes a filter silently drop rows. Timestamp maximums are rounded up to the millisecond, the precision Delta readers use.
+**Statistics.** Each Delta `add` action carries the file's row count, null counts, and a minimum and maximum for every column a filter can compare: integers, decimals, floats, booleans, strings, dates and timestamps, read from the Parquet footer. Engines use them to skip files on filters. A wrong bound makes a filter silently drop rows, so each one is a true bound: strings are cut to 32 characters, keeping the minimum as a prefix and raising the cut maximum; timestamp maximums are rounded up to the millisecond, the precision Delta readers use. Parquet writers that truncate string statistics also keep them as bounds.
+
+Versions before 1.3.1 left out strings, floats and booleans, judging no bound safer than a possibly wrong one. A live demo showed otherwise: delta-rs turns a column that has a null count but no bounds into a range that matches nothing, so through its pyarrow reader, a filter on such a column returned no rows. Binary columns still get no bounds, since Delta has no form for them, so filter them after reading when using delta-rs.
 
 ## 14. Timestamps are converted to UTC, and leave at millisecond precision
 

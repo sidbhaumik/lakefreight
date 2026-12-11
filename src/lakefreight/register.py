@@ -251,15 +251,49 @@ def common_schema(fs, root: str, files: list[DataFile]):
 # Strings (writers may truncate them), floats (NaN) and booleans get null counts only.
 
 
+# Strings longer than this are cut in the stats, as Delta Lake itself does.
+STRING_STATS_PREFIX = 32
+
+
+def _string_upper_bound(value: str) -> str | None:
+    """A short string at least as large as `value`: its prefix with the last character
+    that can be incremented, incremented. None if there is no such character."""
+    if len(value) <= STRING_STATS_PREFIX:
+        return value
+    prefix = value[:STRING_STATS_PREFIX]
+    for i in range(len(prefix) - 1, -1, -1):
+        code = ord(prefix[i]) + 1
+        if 0xD800 <= code <= 0xDFFF:  # surrogates are not valid characters
+            code = 0xE000
+        if code <= 0x10FFFF:
+            return prefix[:i] + chr(code)
+    return None
+
+
 def _stat_value(value, arrow_type, upper: bool):
-    """Delta stats form of a Parquet min (upper=False) or max (upper=True), or None."""
+    """Delta stats form of a Parquet min (upper=False) or max (upper=True), or None.
+
+    Every type a filter can compare gets a min and max. delta-rs turns a column
+    with a null count but no min or max into a bound that excludes every row, so
+    a reader filtering on it through delta-rs would silently get nothing back.
+    """
     import datetime as dt
+    import math
     from decimal import Decimal
 
     import pyarrow as pa
 
+    if pa.types.is_boolean(arrow_type) and isinstance(value, bool):
+        return value
     if pa.types.is_integer(arrow_type) and isinstance(value, int):
         return value
+    if pa.types.is_floating(arrow_type) and isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if (pa.types.is_string(arrow_type) or pa.types.is_large_string(arrow_type)) and isinstance(
+        value, str
+    ):
+        # A cut min is still a lower bound; a cut max must be raised to stay an upper bound.
+        return _string_upper_bound(value) if upper else value[:STRING_STATS_PREFIX]
     if pa.types.is_decimal(arrow_type) and isinstance(value, Decimal):
         return _Exact(value)
     if pa.types.is_date32(arrow_type) and isinstance(value, dt.date):

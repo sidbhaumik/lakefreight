@@ -193,8 +193,8 @@ def test_delta_log_has_min_max_and_null_counts(table_root):
     assert first["minValues"]["CHECKIN_TS"] == "2024-01-01T12:00:00.000"
     assert first["maxValues"]["CHECKIN_TS"] == "2024-01-01T12:00:06.000"
     assert first["nullCount"] == {"ID": 0, "CITY": 0, "CHECKIN_TS": 0}
-    # Strings may be truncated by writers, so they get no min/max.
-    assert "CITY" not in first["minValues"]
+    # Strings get bounds too: delta-rs reads a column with no min/max as "no rows match".
+    assert (first["minValues"]["CITY"], first["maxValues"]["CITY"]) == ("city-0", "city-6")
     assert stats["chunk=null"]["minValues"]["ID"] == 100
 
 
@@ -602,3 +602,59 @@ def test_iceberg_update_that_loses_a_race_plans_again(table_root, tmp_path, monk
     table = load_catalog("local", **props).load_table("travel.reservation")
     ids = sorted(int(v) for v in table.scan().to_arrow().column("ID").to_pylist())
     assert ids == [500, 501, 502, 503, 700, 701]
+
+
+# --- Filters through delta-rs ------------------------------------------------------
+
+
+def test_delta_rs_filters_on_every_column_type_find_their_rows(tmp_path):
+    """Found in a live demo: with no string min/max in the log, delta-rs skipped every
+    file for a filter on a string column, so the filter returned no rows."""
+    import pyarrow.dataset as ds
+
+    root = tmp_path / "t"
+    folder = root / "chunk=full" / "run_id=r"
+    folder.mkdir(parents=True)
+    table = pa.table(
+        {
+            "ID": pa.array([Decimal(i) for i in range(4)], pa.decimal128(38, 0)),
+            "ACTION": ["INSERT", "DELETE", "INSERT", None],
+            "IS_UPDATE": [True, False, False, None],
+            "SCORE": [1.5, -2.0, 0.0, None],
+            "NOTE": ["x" * 40, "y" * 50 + "\U0001f600", "short", None],
+        }
+    )
+    pq.write_table(table, folder / "data_0_0_0.snappy.parquet")
+    size = (folder / "data_0_0_0.snappy.parquet").stat().st_size
+    files = [{"name": "data_0_0_0.snappy.parquet", "size": size, "rows": 4}]
+    (folder / "manifest.json").write_text(
+        json.dumps(build_manifest(SPEC, "full", "r", None, None, files, 4, 1))
+    )
+    register_delta(str(root))
+    dataset = deltalake.DeltaTable(str(root)).to_pyarrow_dataset()
+    cases = {
+        "ACTION": (ds.field("ACTION") == "DELETE", 1),
+        "IS_UPDATE": (ds.field("IS_UPDATE") == True, 1),  # noqa: E712 - an Arrow expression
+        "SCORE": (ds.field("SCORE") < 0.5, 2),
+        "long NOTE": (ds.field("NOTE") == "y" * 50 + "\U0001f600", 1),
+        "NOTE prefix": (ds.field("NOTE") > "x" * 39, 2),
+        "IS NULL": (ds.field("ACTION").is_null(), 1),
+    }
+    for name, (expr, expected) in cases.items():
+        assert dataset.to_table(filter=expr).num_rows == expected, name
+    stats = add_stats(root)["chunk=full"]
+    # Long strings are cut to 32 characters: the min as a prefix, the max raised.
+    assert stats["minValues"]["NOTE"] == "short"
+    assert stats["maxValues"]["NOTE"] == "y" * 31 + "z"
+    assert stats["minValues"]["IS_UPDATE"] is False and stats["maxValues"]["IS_UPDATE"] is True
+
+
+def test_string_upper_bound_stays_above_the_value():
+    from lakefreight.register import _string_upper_bound
+
+    assert _string_upper_bound("short") == "short"
+    for value in ["a" * 40, "\U0010ffff" * 31 + "a" * 10, "ab" + "\U0010ffff" * 40]:
+        bound = _string_upper_bound(value)
+        assert bound is not None and bound >= value and len(bound) <= 32
+    assert _string_upper_bound("\U0010ffff" * 40) is None
+    assert _string_upper_bound("a" * 31 + "\ud7ff" + "b") == "a" * 31 + "\ue000"
