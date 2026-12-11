@@ -4,6 +4,10 @@ All notable changes to lakefreight are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-10
+
+A recorded demo of the whole pipeline. No code changes.
+
 ### Added
 
 - A demo of the whole pipeline on real services, `docs/demo.md`, with a recording and every command to follow along: discover, plan with the `plan` function, unload with a reconciliation failure and its fix, register as Delta and query, then a delta pass. `examples/demo/` holds its data, changes, discovery rules and DuckDB query script.
@@ -268,7 +272,8 @@ First public release.
 - Claude Code skill for generating extract SQL.
 - Migration guide and design decision records.
 
-[Unreleased]: https://github.com/sidbhaumik/lakefreight/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/sidbhaumik/lakefreight/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/sidbhaumik/lakefreight/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/sidbhaumik/lakefreight/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/sidbhaumik/lakefreight/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sidbhaumik/lakefreight/compare/v1.1.0...v1.2.0
