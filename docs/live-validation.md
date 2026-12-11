@@ -60,6 +60,23 @@ A 100-row token cross-reference sat in a separate database.
 - Reads from Spark or Databricks, Snowflake external tables, Redshift and BigQuery.
 - Snowflake's own sensitive data classification. Classification results take hours to reach `ACCOUNT_USAGE`, so this run used column-name rules.
 
+# Demo rehearsal on AWS
+
+On 2026-12-10 the stack was deployed again, 116 resources on a paid AWS account and the Snowflake trial, to rehearse the demo in `docs/demo.md` with the data in `examples/demo/`.
+
+| Check | Result |
+|---|---|
+| The `plan` function | Invoked with `{}`, it created 10 work items in 15 seconds as the pipeline's service user, from inside AWS. Invoked with `{"changes": true}` after `examples/demo/changes.sql`, it created one change set and skipped the three tables read live, saying why |
+| Lanes | SMALL and LARGE reconciled 7 of 7 items. RESTRICTED failed with `LaneHadFailures` on `3 rows have a token with no xref match`; after the token was added, the rerun retried only that chunk, which reconciled |
+| Registration on S3 | All four tables, and the change log, registered as Delta at Snowflake's counts: 200, 1,000, 60,000 and 100,000 rows, and 130 change rows |
+| The delta pass applied | With the fix below, deleting and inserting the change log's rows gave 100,030 rows, Snowflake's count at the change set's snapshot |
+
+**Found, now fixed:**
+
+- **Filters through delta-rs returned no rows.** Applying the change set in DuckDB, over delta-rs's pyarrow dataset, changed nothing: `WHERE LF_ACTION = 'DELETE'` matched no rows, though 50 rows held it. Registration wrote no minimum or maximum for strings or booleans, and delta-rs 1.7 turns a column with a null count but no bounds into the range `>= null`, so pyarrow skipped every file. Every lakefreight-registered table since 0.5.0 had this for its string and boolean columns; the tests filtered only numbers and timestamps, and Databricks, which the earlier runs used, is not affected. Registration now writes bounds for every comparable type, and a test filters each type through delta-rs.
+
+With the fix released as 1.3.1, the demo was reset and recorded in one take: the recording in `docs/demo.md` is that run. The stack was destroyed afterwards.
+
 # Parallel updates on S3
 
 On 2026-11-27, eight separate processes ran `lakefreight register --update` on the same Delta table in a new S3 bucket, all at once. Each first uploaded its own chunk, with the manifest last, starting from a table registered with one chunk of nine. The run was done twice: once with all eight starting within 0.3 seconds, and once spread over 3 seconds, on a fresh table.

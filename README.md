@@ -16,6 +16,8 @@ lakefreight answers them. It plans the extract from your metadata, has Snowflake
 pip install lakefreight
 ```
 
+**[Watch the demo](https://github.com/sidbhaumik/lakefreight/blob/main/docs/demo.md):** four tables migrated end to end on a real Snowflake account and AWS account, including a reconciliation failure and its fix, and a delta pass. The guide has every command, so you can follow along.
+
 ![lakefreight architecture: metadata drives a chunk planner and work items; Snowflake unloads Parquet into sensitivity zones; reconciled chunks get a manifest, are replicated to the target account, and are registered as Delta Lake or Iceberg tables](https://raw.githubusercontent.com/sidbhaumik/lakefreight/main/docs/architecture.svg)
 
 ## Proven on live services
@@ -168,6 +170,7 @@ Version 1.1 covers the Snowflake-to-S3 path end to end, delta passes included, a
 
 | Document | Read it when |
 |---|---|
+| [Demo](https://github.com/sidbhaumik/lakefreight/blob/main/docs/demo.md) | You want to see the whole pipeline run on real services, or follow along with the same demo data |
 | [Row counts are not proof](https://github.com/sidbhaumik/lakefreight/blob/main/docs/write-up.md) | You want the story: six problems that only live testing found, and what each one taught |
 | [Migration guide](https://github.com/sidbhaumik/lakefreight/blob/main/docs/migration-guide.md) | You have a migration to run and want the method, step by step |
 | [Design decisions](https://github.com/sidbhaumik/lakefreight/blob/main/docs/design-decisions.md) | You want to know why it is built this way, and what was rejected |
@@ -186,7 +189,7 @@ To use the [Claude Code skill](https://github.com/sidbhaumik/lakefreight/blob/ma
 | `infra/terraform/` | Terraform/OpenTofu for AWS and Snowflake, with its own tests |
 | `stepfunctions/` | The state machine, one execution per lane |
 | `sql/ddl/` | Control tables, and the script that seeds them from metadata |
-| `examples/` | Sample metadata and table profiles |
+| `examples/` | Sample metadata and table profiles; `examples/demo/` holds the demo's data, changes, discovery rules and query script |
 | `tests/` | The test suite, with fake Snowflake connections that behave like the real connector |
 
 ## Contributing

@@ -1,0 +1,16 @@
+
+# Discovery rules for the demo data in examples/demo/setup.sql. Append this to the
+# lakefreight.toml that Terraform writes (see docs/demo.md).
+[discover]
+source = "information_schema"
+exclude_schemas = ["INFORMATION_SCHEMA"]
+# New tables take hours to be classified by Snowflake, so the demo uses name rules.
+use_snowflake_classification = false
+pii_tags = []
+pii_column_patterns = ["FULL_NAME", "EMAIL", "DATE_OF_BIRTH"]
+restricted_tags = []
+restricted_column_patterns = ["PASSPORT"]
+# The rules above cover every personal-data column in the demo, so the rest are
+# safe to call non-personal. Leave this false for a real estate unless you know it
+# holds no personal data: unknown columns then send their table to the PII zone.
+treat_unclassified_as_non_pii = true

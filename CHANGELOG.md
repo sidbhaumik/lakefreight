@@ -4,6 +4,10 @@ All notable changes to lakefreight are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- A demo of the whole pipeline on real services, `docs/demo.md`, with a recording and every command to follow along: discover, plan with the `plan` function, unload with a reconciliation failure and its fix, register as Delta and query, then a delta pass. `examples/demo/` holds its data, changes, discovery rules and DuckDB query script.
+
 ## [1.3.1] - 2026-12-10
 
 Filters through delta-rs find their rows.
