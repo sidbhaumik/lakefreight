@@ -4,6 +4,18 @@ All notable changes to lakefreight are recorded here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-10
+
+Filters through delta-rs find their rows.
+
+### Fixed
+
+- Filters on string, boolean and float columns of a Delta table registered by lakefreight returned no rows when read through delta-rs's pyarrow dataset, as DuckDB and pyarrow usually do. Registration wrote null counts but no minimum or maximum for those types, and delta-rs reads that as a range no row can match. Every comparable type now gets a minimum and maximum from the Parquet footers; strings are cut to 32 characters, with the cut maximum raised so it stays an upper bound. Found while rehearsing the live demo. Databricks reads were not affected.
+
+### Upgrading
+
+- Tables registered by 0.5.0 to 1.3.0 keep their old statistics, and `--update` writes new statistics only for the files it adds. If a table is read through delta-rs, register it again: move its `_delta_log` folder aside, run `lakefreight register`, and delete the old log once the new one reads correctly. This drops the table's earlier versions.
+
 ## [1.3.0] - 2026-12-10
 
 Planning runs inside the pipeline, and the documentation says where AI is used.
@@ -252,7 +264,8 @@ First public release.
 - Claude Code skill for generating extract SQL.
 - Migration guide and design decision records.
 
-[Unreleased]: https://github.com/sidbhaumik/lakefreight/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/sidbhaumik/lakefreight/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/sidbhaumik/lakefreight/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/sidbhaumik/lakefreight/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sidbhaumik/lakefreight/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/sidbhaumik/lakefreight/compare/v1.0.0...v1.1.0
