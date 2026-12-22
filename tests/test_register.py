@@ -50,7 +50,11 @@ def write_run(root, chunk, run, rows, chunks_in_table=2, written_at=None, start=
     manifest = build_manifest(
         SPEC, chunk, run, None, None, files, rows, chunks_in_table, written_at
     )
-    (folder / "manifest.json").write_text(json.dumps(manifest))
+    # Write the manifest atomically, as S3's put_object does in the pipeline: a
+    # concurrent reader must never see it half written.
+    partial = folder / "manifest.json.partial"
+    partial.write_text(json.dumps(manifest))
+    partial.replace(folder / "manifest.json")
     return folder
 
 
