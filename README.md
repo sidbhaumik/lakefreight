@@ -1,10 +1,17 @@
-# lakefreight
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sidbhaumik/lakefreight/main/docs/banner-dark.svg">
+    <img alt="lakefreight" src="https://raw.githubusercontent.com/sidbhaumik/lakefreight/main/docs/banner-light.svg" width="820">
+  </picture>
+</h1>
 
-[![CI](https://github.com/sidbhaumik/lakefreight/actions/workflows/ci.yml/badge.svg)](https://github.com/sidbhaumik/lakefreight/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/lakefreight)](https://pypi.org/project/lakefreight/)
-[![Python 3.11 | 3.12 | 3.13 | 3.14](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue)](https://github.com/sidbhaumik/lakefreight/blob/main/pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/sidbhaumik/lakefreight/blob/main/LICENSE)
-[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230)](https://github.com/astral-sh/ruff)
+<p align="center">
+  <a href="https://github.com/sidbhaumik/lakefreight/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sidbhaumik/lakefreight/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://pypi.org/project/lakefreight/"><img alt="PyPI" src="https://img.shields.io/pypi/v/lakefreight"></a>
+  <a href="https://github.com/sidbhaumik/lakefreight/blob/main/pyproject.toml"><img alt="Python 3.11 | 3.12 | 3.13 | 3.14" src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue"></a>
+  <a href="https://github.com/sidbhaumik/lakefreight/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="https://github.com/astral-sh/ruff"><img alt="Code style: ruff" src="https://img.shields.io/badge/code%20style-ruff-261230"></a>
+</p>
 
 **Move Snowflake tables into open lakehouse files on S3, and prove that every row and value arrived intact.**
 
